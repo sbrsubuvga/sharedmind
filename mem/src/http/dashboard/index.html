@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenMemory Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1>OpenMemory</h1>
+      <span class="badge">v3.0</span>
+    </div>
+    <div class="header-right">
+      <span id="memoryCount" class="stat-pill">-- memories</span>
+      <span id="dbSize" class="stat-pill">-- MB</span>
+    </div>
+  </header>
+
+  <nav>
+    <button class="nav-btn active" data-tab="memories">Memories</button>
+    <button class="nav-btn" data-tab="search">Search</button>
+    <button class="nav-btn" data-tab="stats">Analytics</button>
+    <button class="nav-btn" data-tab="logs">Access Logs</button>
+    <button class="nav-btn" data-tab="graph">Graph</button>
+    <button class="nav-btn" data-tab="settings">Settings</button>
+    <button class="nav-btn enterprise-only" data-tab="account" style="display:none">Account</button>
+    <button class="nav-btn enterprise-only" data-tab="billing" style="display:none">Billing</button>
+    <button class="nav-btn enterprise-only" data-tab="admin" style="display:none">Admin</button>
+  </nav>
+
+  <main>
+    <!-- Memories Tab -->
+    <section id="tab-memories" class="tab-content active">
+      <div class="toolbar">
+        <div class="filters">
+          <select id="filterSource"><option value="">All Sources</option></select>
+          <select id="filterCategory">
+            <option value="">All Categories</option>
+            <option value="user_preference">Preference</option>
+            <option value="implementation">Implementation</option>
+            <option value="troubleshooting">Troubleshooting</option>
+            <option value="component_context">Component</option>
+            <option value="project_overview">Project</option>
+            <option value="incident_rca">Incident RCA</option>
+            <option value="general">General</option>
+          </select>
+          <select id="filterNamespace"><option value="">All Namespaces</option></select>
+        </div>
+        <div class="actions">
+          <button id="btnExportJson" class="btn btn-sm">Export JSON</button>
+          <button id="btnExportCsv" class="btn btn-sm">Export CSV</button>
+          <button id="btnRefresh" class="btn btn-sm btn-primary">Refresh</button>
+        </div>
+      </div>
+      <div id="memoriesList" class="memories-list"></div>
+      <div id="pagination" class="pagination"></div>
+    </section>
+
+    <!-- Search Tab -->
+    <section id="tab-search" class="tab-content">
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Search memories..." />
+        <select id="searchType">
+          <option value="keyword">Keyword (FTS5)</option>
+          <option value="semantic">Semantic (AI)</option>
+        </select>
+        <button id="btnSearch" class="btn btn-primary">Search</button>
+      </div>
+      <div id="searchResults" class="memories-list"></div>
+    </section>
+
+    <!-- Stats Tab -->
+    <section id="tab-stats" class="tab-content">
+      <div class="stats-grid" id="statsGrid"></div>
+    </section>
+
+    <!-- Logs Tab -->
+    <section id="tab-logs" class="tab-content">
+      <div class="toolbar">
+        <select id="logActionFilter">
+          <option value="">All Actions</option>
+          <option value="create">Create</option>
+          <option value="retrieve">Retrieve</option>
+          <option value="search">Search</option>
+          <option value="update">Update</option>
+          <option value="delete">Delete</option>
+          <option value="export">Export</option>
+          <option value="import">Import</option>
+        </select>
+        <button id="btnRefreshLogs" class="btn btn-sm btn-primary">Refresh</button>
+      </div>
+      <div id="logsList" class="logs-list"></div>
+    </section>
+
+    <!-- Graph Tab -->
+    <section id="tab-graph" class="tab-content">
+      <div class="toolbar">
+        <div class="filters">
+          <input type="text" id="graphMemoryId" placeholder="Memory ID (optional, leave empty for overview)" style="width:300px" />
+          <select id="graphDepth">
+            <option value="1">Depth: 1</option>
+            <option value="2" selected>Depth: 2</option>
+            <option value="3">Depth: 3</option>
+          </select>
+        </div>
+        <button id="btnLoadGraph" class="btn btn-sm btn-primary">Load Graph</button>
+      </div>
+      <div id="graphInfo" style="margin-bottom:12px;color:var(--text-muted);font-size:13px"></div>
+      <canvas id="graphCanvas" width="1100" height="600" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:100%"></canvas>
+    </section>
+
+    <!-- Settings Tab -->
+    <section id="tab-settings" class="tab-content">
+      <div class="settings-panel">
+        <h2>MCP Configuration</h2>
+        <p>Add this to your MCP client config:</p>
+        <pre id="mcpConfig" class="code-block"></pre>
+
+        <h2>Environment Variables</h2>
+        <pre class="code-block">OPENMEMORY_DB_PATH=~/.openmemory/openmemory.db
+OPENMEMORY_HTTP_PORT=3838
+OPENMEMORY_HTTP_ENABLED=true
+OPENMEMORY_API_TOKEN=           # Optional Bearer token
+OPENMEMORY_NETWORK=false        # Set true for LAN access
+OPENMEMORY_LOG_LEVEL=info
+OPENMEMORY_RATE_LIMIT=100      # Requests per minute
+OPENMEMORY_BACKUP_INTERVAL=86400000 # Auto-backup (ms, 0=off)
+OPENMEMORY_ENTERPRISE=false    # Enable enterprise mode
+OPENMEMORY_JWT_SECRET=         # JWT signing secret
+STRIPE_SECRET_KEY=             # Stripe API key
+STRIPE_WEBHOOK_SECRET=         # Stripe webhook secret</pre>
+
+        <h2>API Endpoints</h2>
+        <pre class="code-block">POST   /api/memories          Save memory
+GET    /api/memories          List memories
+GET    /api/memories/:id      Get single memory
+PUT    /api/memories/:id      Update memory
+DELETE /api/memories/:id      Delete memory
+GET    /api/search?q=         Keyword search
+GET    /api/search/semantic?q= Semantic search
+GET    /api/search/date       Date range search
+GET    /api/stats             Memory statistics
+GET    /api/logs              Access logs
+GET    /api/export            Export memories
+POST   /api/import            Import memories
+
+--- Phase 4 Endpoints ---
+GET    /health                Health check
+GET    /health/detailed       Detailed health
+POST   /api/memories/:id/pin  Pin/unpin memory
+POST   /api/batch/delete      Batch delete
+POST   /api/batch/update      Batch update
+POST   /api/batch/tag         Batch tag
+POST   /api/smart-retrieve    Context-optimized retrieval
+POST   /api/backup            Create backup
+GET    /api/backups           List backups
+POST   /api/restore           Restore from backup
+GET    /api/analytics/trends  Usage trends
+GET    /api/analytics/queries Popular queries
+GET    /api/analytics/agents  Agent activity
+GET    /api/analytics/lifecycle Memory lifecycle
+GET    /api/graph             Memory graph
+GET    /api/docs              OpenAPI spec
+
+--- Enterprise Endpoints ---
+POST   /api/auth/register     Register user
+POST   /api/auth/login        Login (returns API key)
+POST   /api/keys              Create API key
+GET    /api/keys              List API keys
+DELETE /api/keys/:id          Revoke API key
+POST   /api/teams             Create team
+GET    /api/teams             List user teams
+POST   /api/teams/:id/members Add team member
+GET    /api/teams/:id/members List team members
+GET    /api/billing/subscription  Get subscription
+POST   /api/billing/subscribe     Subscribe to plan
+POST   /api/billing/cancel        Cancel subscription
+POST   /api/webhooks          Create webhook
+GET    /api/webhooks           List webhooks
+DELETE /api/webhooks/:id       Delete webhook
+GET    /api/admin/users        List users (admin)
+GET    /api/admin/stats        Subscription stats (admin)</pre>
+
+        <h2>Backup &amp; Restore</h2>
+        <div class="toolbar">
+          <button id="btnCreateBackup" class="btn btn-primary">Create Backup Now</button>
+        </div>
+        <div id="backupsList" class="logs-list"></div>
+      </div>
+    </section>
+
+    <!-- Account Tab (Enterprise) -->
+    <section id="tab-account" class="tab-content">
+      <div class="settings-panel">
+        <h2>Account</h2>
+        <div id="accountInfo"></div>
+
+        <h2>API Keys</h2>
+        <div class="toolbar">
+          <input type="text" id="newKeyName" placeholder="Key name (optional)" />
+          <button id="btnCreateKey" class="btn btn-primary">Create Key</button>
+        </div>
+        <div id="apiKeysList" class="logs-list"></div>
+
+        <h2>Teams</h2>
+        <div class="toolbar">
+          <input type="text" id="newTeamName" placeholder="Team name" />
+          <button id="btnCreateTeam" class="btn btn-primary">Create Team</button>
+        </div>
+        <div id="teamsList" class="logs-list"></div>
+
+        <h2>Webhooks</h2>
+        <div class="toolbar">
+          <input type="text" id="newWebhookUrl" placeholder="https://your-server.com/webhook" style="flex:1" />
+          <button id="btnCreateWebhook" class="btn btn-primary">Add Webhook</button>
+        </div>
+        <div id="webhooksList" class="logs-list"></div>
+      </div>
+    </section>
+
+    <!-- Billing Tab (Enterprise) -->
+    <section id="tab-billing" class="tab-content">
+      <div class="settings-panel">
+        <h2>Current Plan</h2>
+        <div id="billingInfo"></div>
+
+        <h2>Available Plans</h2>
+        <div class="stats-grid" id="plansGrid"></div>
+      </div>
+    </section>
+
+    <!-- Admin Tab (Enterprise) -->
+    <section id="tab-admin" class="tab-content">
+      <div class="settings-panel">
+        <h2>User Management</h2>
+        <div id="adminUsersList" class="logs-list"></div>
+
+        <h2>Subscription Stats</h2>
+        <div class="stats-grid" id="adminStatsGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal" style="display:none">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Edit Memory</h2>
+        <button class="modal-close" id="modalClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editId" />
+        <label>Content</label>
+        <textarea id="editContent" rows="4"></textarea>
+        <label>Tags</label>
+        <input type="text" id="editTags" />
+        <label>Category</label>
+        <select id="editCategory">
+          <option value="general">General</option>
+          <option value="user_preference">Preference</option>
+          <option value="implementation">Implementation</option>
+          <option value="troubleshooting">Troubleshooting</option>
+          <option value="component_context">Component</option>
+          <option value="project_overview">Project</option>
+          <option value="incident_rca">Incident RCA</option>
+        </select>
+        <label>Namespace</label>
+        <input type="text" id="editNamespace" />
+      </div>
+      <div class="modal-footer">
+        <button id="btnSaveEdit" class="btn btn-primary">Save</button>
+        <button id="btnDeleteMemory" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

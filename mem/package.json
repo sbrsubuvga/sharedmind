@@ -1,0 +1,51 @@
+{
+  "name": "openmemory-mcp",
+  "version": "3.0.0",
+  "description": "Universal AI Memory Layer — MCP server that shares memory across all your AI tools",
+  "main": "dist/index.js",
+  "bin": {
+    "openmemory": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc && cp -r src/http/dashboard dist/http/",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "test": "jest --config jest.config.js"
+  },
+  "keywords": [
+    "mcp",
+    "ai",
+    "memory",
+    "llm",
+    "claude",
+    "chatgpt",
+    "universal-memory"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "@xenova/transformers": "^2.17.2",
+    "better-sqlite3": "^11.7.0",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.12.0",
+    "@types/uuid": "^10.0.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "files": [
+    "dist/**/*"
+  ]
+}
